@@ -1,0 +1,158 @@
+// Launch Radar's dashboard. Reads window.RADAR (written beside dashboard/ by
+// main.ts) and renders the ranked board, a detail view per protocol with its
+// farm plan, and the live-token comparison strip. No network: every byte it
+// shows arrived in data.js. Views can be deep-linked for screenshots with a
+// hash, e.g. index.html#detail=uniswap-v4 or index.html#watch=1&cat=Lending.
+'use strict';
+
+var D = window.RADAR;
+var rows = D.rows;
+var bySlug = {};
+rows.forEach(function (r) { bySlug[r.slug] = r; });
+
+function money(n) {
+  if (n === null || n === undefined) return '—';
+  if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'K';
+  return '$' + n;
+}
+function pct(n) {
+  if (n === null || n === undefined) return '<span class="flat">n/r</span>';
+  var cls = n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+  return '<span class="' + cls + '">' + (n > 0 ? '+' : '') + n.toFixed(1) + '%</span>';
+}
+function el(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+
+// Header: the snapshot's own counts and the model, stated on the page.
+el('stats').innerHTML =
+  stat(D.board_size, 'board rows') + stat(D.watchlist_size + '/' + D.watchlist_size, 'watchlist covered') +
+  stat(D.early_size, 'early finds') + stat(rows.length ? money(rows[0].implied_value_usd) : '—', 'top implied value');
+function stat(v, label) { return '<div class="stat"><b>' + v + '</b><span>' + label + '</span></div>'; }
+
+el('model-line').innerHTML =
+  'The model: <code>implied = TVL x peer multiple x momentum x maturity</code> — the peer multiple is the median ' +
+  'market-cap/TVL of the category\'s already-trading protocols (all-market median ' + D.global_median_multiple.toFixed(3) +
+  '), momentum follows the 7-day TVL change, maturity follows the days tracked with no token recorded. ' +
+  'A protocol is listed as recording no token; the snapshot is DefiLlama\'s record, not proof a token does not exist.';
+el('foot-model').textContent =
+  'Model ' + D.model_version + '. Every implied value is this entry\'s own claim, computed from the snapshot\'s figures ' +
+  'by the formula above; no protocol name is special-cased. Farm plans are generated from each protocol\'s category, ' +
+  'chains, TVL and age, and each step states its cost and time.';
+el('foot-src').textContent = 'Snapshot: ' + D.source + ' · as of ' + D.as_of + ' · watchlist floor ' + money(D.floor_usd);
+
+// Filter vocabularies, from the data itself.
+var cats = {}, chains = {};
+rows.forEach(function (r) {
+  if (r.category) cats[r.category] = 1;
+  r.chains.forEach(function (c) { chains[c] = 1; });
+});
+Object.keys(cats).sort().forEach(function (c) { el('cat').add(new Option(c, c)); });
+Object.keys(chains).sort().forEach(function (c) { el('chain').add(new Option(c, c)); });
+
+var selected = null;
+
+function currentList() {
+  var q = el('q').value.trim().toLowerCase();
+  var cat = el('cat').value, chain = el('chain').value, watch = el('watch').checked;
+  var list = rows.filter(function (r) {
+    if (watch && !r.on_watchlist) return false;
+    if (cat && r.category !== cat) return false;
+    if (chain && r.chains.indexOf(chain) === -1) return false;
+    if (q && r.name.toLowerCase().indexOf(q) === -1 && r.slug.indexOf(q) === -1) return false;
+    return true;
+  });
+  var sort = el('sort').value;
+  var key = {
+    value: function (r) { return -r.implied_value_usd; },
+    tvl: function (r) { return -r.tvl_usd; },
+    change: function (r) { return -(r.change_7d === null ? -1e9 : r.change_7d); },
+    age: function (r) { return -(r.age_days === null ? -1 : r.age_days); },
+  }[sort];
+  return list.sort(function (a, b) { return key(a) - key(b) || a.rank - b.rank; });
+}
+
+function render() {
+  var list = currentList();
+  var top = rows.length ? rows[0].implied_value_usd : 1;
+  el('count').textContent = list.length + ' of ' + rows.length + ' protocols';
+  el('rows').innerHTML = list.map(function (r) {
+    var share = Math.max(1, Math.round((r.implied_value_usd / top) * 100));
+    return '<tr data-slug="' + esc(r.slug) + '"' + (selected === r.slug ? ' class="sel"' : '') + '>' +
+      '<td class="num rank">' + r.rank + '</td>' +
+      '<td><span class="name">' + esc(r.name) + '</span>' + (r.on_watchlist ? '<span class="wl">WATCHLIST</span>' : '') +
+      '<br><span class="slug">' + esc(r.slug) + '</span></td>' +
+      '<td class="cat">' + esc(r.category || '—') + '</td>' +
+      '<td class="chains">' + esc(r.chains.join(', ') || '—') + '</td>' +
+      '<td class="num">' + money(r.tvl_usd) + '</td>' +
+      '<td class="num">' + pct(r.change_7d) + '</td>' +
+      '<td class="num">' + r.model.peer_multiple.toFixed(3) + '</td>' +
+      '<td class="num value">' + money(r.implied_value_usd) + '</td>' +
+      '<td><div class="bar"><i style="width:' + share + '%"></i></div></td></tr>';
+  }).join('');
+  Array.prototype.forEach.call(el('rows').querySelectorAll('tr'), function (tr) {
+    tr.addEventListener('click', function () { showDetail(tr.getAttribute('data-slug'), true); });
+  });
+}
+
+function showDetail(slug, scroll) {
+  var r = bySlug[slug];
+  if (!r) return;
+  selected = slug;
+  var age = r.age_days === null ? 'not reported' : r.age_days + ' days';
+  var mom = r.change_7d === null ? 'unreported, counted flat' : (r.change_7d > 0 ? '+' : '') + r.change_7d.toFixed(1) + '% over 7 days';
+  el('detail').hidden = false;
+  el('detail').innerHTML =
+    '<h2>' + esc(r.name) + (r.on_watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '</h2>' +
+    '<p class="sub">Rank #' + r.rank + ' of ' + rows.length + ' · ' + esc(r.category || 'uncategorised') + ' · ' +
+    esc(r.chains.join(', ') || 'chain not reported') + ' · records no token in the snapshot' +
+    (r.listed_at ? ' · tracked since ' + r.listed_at : '') + '</p>' +
+    '<div class="factors">' +
+    factor(money(r.implied_value_usd), 'implied value') +
+    factor(money(r.tvl_usd), 'TVL') +
+    factor(r.model.peer_multiple.toFixed(3) + ' x', 'peer multiple · ' + r.model.peer_count + ' trading peers') +
+    factor(r.model.momentum_factor.toFixed(3) + ' x', 'momentum · ' + mom) +
+    factor(r.model.maturity_factor.toFixed(3) + ' x', 'maturity · age ' + age) +
+    '</div>' +
+    '<p class="formula">' + money(r.tvl_usd) + ' TVL x ' + r.model.peer_multiple.toFixed(3) + ' peer multiple x ' +
+    r.model.momentum_factor.toFixed(3) + ' momentum x ' + r.model.maturity_factor.toFixed(3) + ' maturity = ' +
+    money(r.implied_value_usd) + ' implied value</p>' +
+    '<h3>How to farm it</h3><ol class="steps">' +
+    r.farm_steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
+    '</ol>';
+  render();
+  if (scroll) el('detail').scrollIntoView({ block: 'start' });
+}
+function factor(v, label) { return '<div class="factor"><b>' + v + '</b><span>' + label + '</span></div>'; }
+
+el('live-rows').innerHTML = D.live.map(function (r) {
+  var ratio = r.mcap_usd !== null && r.tvl_usd > 0 ? (r.mcap_usd / r.tvl_usd).toFixed(3) : '—';
+  return '<tr><td><span class="name">' + esc(r.name) + '</span></td><td class="cat">' + esc(r.category || '—') + '</td>' +
+    '<td class="num">' + money(r.tvl_usd) + '</td><td class="num">' + money(r.mcap_usd) + '</td><td class="num">' + ratio + '</td></tr>';
+}).join('');
+
+['q', 'cat', 'chain', 'sort', 'watch'].forEach(function (id) {
+  el(id).addEventListener('input', render);
+  el(id).addEventListener('change', render);
+});
+
+// Deep links (used for the entry's screenshots): #detail=, #cat=, #chain=, #watch=1, #q=, #sort=
+(function applyHash() {
+  var params = {};
+  location.hash.replace(/^#/, '').split('&').forEach(function (pair) {
+    var kv = pair.split('=');
+    if (kv.length === 2) params[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1]);
+  });
+  if (params.cat) el('cat').value = params.cat;
+  if (params.chain) el('chain').value = params.chain;
+  if (params.watch === '1') el('watch').checked = true;
+  if (params.q) el('q').value = params.q;
+  if (params.sort) el('sort').value = params.sort;
+  render();
+  if (params.detail) showDetail(params.detail, false);
+})();

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch Radar — pre-token protocols ranked by peer-priced implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-in">
+    <div>
+      <h1>Launch Radar</h1>
+      <p class="tagline">Pre-token protocols ranked by what their launch would be worth if the market priced them like their trading peers.</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <p class="model-line" id="model-line"></p>
+</header>
+
+<section class="controls" aria-label="Board controls">
+  <label>Search <input id="q" type="search" placeholder="name or slug"></label>
+  <label>Category <select id="cat"><option value="">All categories</option></select></label>
+  <label>Chain <select id="chain"><option value="">All chains</option></select></label>
+  <label>Sort <select id="sort">
+    <option value="value">Implied value</option>
+    <option value="tvl">TVL</option>
+    <option value="change">7-day change</option>
+    <option value="age">Age (oldest first)</option>
+  </select></label>
+  <label class="check"><input id="watch" type="checkbox"> Watchlist only</label>
+  <span class="count" id="count"></span>
+</section>
+
+<main>
+  <section id="detail" class="detail" hidden></section>
+
+  <table class="board" id="board">
+    <thead><tr>
+      <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chains</th>
+      <th class="num">TVL</th><th class="num">7d</th><th class="num">Peer x</th>
+      <th class="num">Implied value</th><th class="barcell">Share of #1</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <section class="live">
+    <h2>Already trading — kept off the board</h2>
+    <p class="note">These protocols record a token, so the market has already priced them. They are the peer set the model prices the board from, shown with the market's own values.</p>
+    <table class="board mini"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">MC / TVL</th></tr></thead>
+    <tbody id="live-rows"></tbody></table>
+  </section>
+</main>
+
+<footer>
+  <p id="foot-model"></p>
+  <p class="src" id="foot-src"></p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
