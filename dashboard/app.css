@@ -69,6 +69,9 @@ ol.steps li { margin-bottom: 8px; color: var(--ink); }
 .formula { font-family: var(--mono); font-size: 13px; color: var(--dim); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .live { margin-top: 30px; }
 .live h2 { font-size: 19px; margin-bottom: 4px; }
+.method { margin-top: 30px; }
+.method h2 { font-size: 19px; margin-bottom: 4px; }
+.method .note { margin-bottom: 8px; }
 .note { color: var(--dim); max-width: 860px; margin-top: 0; }
 table.mini td, table.mini th { padding: 6px 8px; }
 footer { border-top: 1px solid var(--line); padding: 16px 28px 26px; color: var(--dim); font-size: 13.5px; }

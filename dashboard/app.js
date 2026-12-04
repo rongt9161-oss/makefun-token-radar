@@ -37,9 +37,27 @@ function stat(v, label) { return '<div class="stat"><b>' + v + '</b><span>' + la
 
 el('model-line').innerHTML =
   'The model: <code>implied = TVL x peer multiple x momentum x maturity</code> — the peer multiple is the median ' +
-  'market-cap/TVL of the category\'s already-trading protocols (all-market median ' + D.global_median_multiple.toFixed(3) +
-  '), momentum follows the 7-day TVL change, maturity follows the days tracked with no token recorded. ' +
+  'market-cap/TVL of the category\'s already-trading protocols, shrunk toward the all-market median ' + D.global_median_multiple.toFixed(3) +
+  ' by the peer count and clamped to 0.02–3.0, momentum follows the 7-day TVL change, maturity follows the days tracked with no token recorded. ' +
   'A protocol is listed as recording no token; the snapshot is DefiLlama\'s record, not proof a token does not exist.';
+
+// How the board is built: the pool accounting, counted by the model from the
+// snapshot itself (lib/model.ts poolAccounting), so the page states why it
+// ranks the rows it ranks and leaves the rest off.
+var P = D.pool;
+el('method-body').textContent =
+  'The snapshot holds ' + P.protocols + ' protocols at or above $5M of TVL; ' + P.pre_token + ' of them record no token. ' +
+  'This board ranks ' + D.board_size + ': the watchlist\'s ' + P.watchlist + ' (every one covered) plus the ' + P.rankable_early +
+  ' strongest early protocols below the $50M floor. The rest are left off for the reason the watchlist itself gives: above the floor, ' +
+  P.above_floor_off_watchlist + ' pre-token records are exchanges or wrapped, staked and bridged products of tokens that already trade; below it, ' +
+  P.excluded_product_category + ' carry a product category (bridges, liquid staking and restaking, exchanges), ' + P.excluded_versioned +
+  ' carry a version marker — a later deployment, not a first launch — and ' + P.excluded_wrapped_name +
+  ' more are wrapped or staking products by name. A product of a token that already trades is not a launch that has not happened, ' +
+  'so the board does not pad itself to a rounder number.';
+el('method-model').textContent =
+  'Every row is priced by the one formula in the masthead, and the detail view shows each row\'s own factors, ' +
+  'so any implied value on the board can be recomputed by hand. No protocol name is special-cased, and the protocols that ' +
+  'already record a token are never ranked here: they are the peer set, shown apart below with the market\'s own values.';
 el('foot-model').textContent =
   'Model ' + D.model_version + '. Every implied value is this entry\'s own claim, computed from the snapshot\'s figures ' +
   'by the formula above; no protocol name is special-cased. Farm plans are generated from each protocol\'s category, ' +
@@ -106,12 +124,16 @@ function showDetail(slug, scroll) {
   selected = slug;
   var age = r.age_days === null ? 'not reported' : r.age_days + ' days';
   var mom = r.change_7d === null ? 'unreported, counted flat' : (r.change_7d > 0 ? '+' : '') + r.change_7d.toFixed(1) + '% over 7 days';
+  var catRows = r.category ? rows.filter(function (x) { return x.category === r.category; }) : [];
+  var catPos = 0;
+  catRows.forEach(function (x, i) { if (x.slug === r.slug) catPos = i + 1; });
+  var standing = catRows.length > 1 ? ' · #' + catPos + ' of ' + catRows.length + ' ' + r.category + ' rows on this board' : '';
   el('detail').hidden = false;
   el('detail').innerHTML =
     '<h2>' + esc(r.name) + (r.on_watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '</h2>' +
     '<p class="sub">Rank #' + r.rank + ' of ' + rows.length + ' · ' + esc(r.category || 'uncategorised') + ' · ' +
     esc(r.chains.join(', ') || 'chain not reported') + ' · records no token in the snapshot' +
-    (r.listed_at ? ' · tracked since ' + r.listed_at : '') + '</p>' +
+    (r.listed_at ? ' · tracked since ' + r.listed_at : '') + esc(standing) + '</p>' +
     '<div class="factors">' +
     factor(money(r.implied_value_usd), 'implied value') +
     factor(money(r.tvl_usd), 'TVL') +

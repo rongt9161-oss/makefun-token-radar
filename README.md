@@ -22,7 +22,7 @@ program writes `board.json`, `data.js`, `dashboard/`, `screenshots/` and
 `dossier.json` into the output directory, and two runs write the same bytes.
 Open `out/dashboard/index.html` in a browser — it renders fully offline.
 
-## The value model (peer-radar-1)
+## The value model (peer-radar-2)
 
 No flat multiple and no hand-picked names. Each pre-token protocol is priced
 the way the market already prices its trading peers:
@@ -50,17 +50,35 @@ recomputes the row's arithmetic in front of the reader.
 whole) plus every one of the 138 early pre-token protocols below the $50M
 floor that pass the rankability screen — pre-token and a protocol in its own
 right, not a versioned pool, an exchange, or a wrapped/staked/bridged
-product. (Pre-token protocols at or above the floor that the watchlist leaves
-out are left out here too: the snapshot does not carry the parent-protocol
-record that kept them off the list, so this board does not second-guess it.)
+product. The full accounting, counted from the snapshot itself: 342 of the
+758 protocols record no token. Above the floor, 132 record no token and 40
+are the watchlist; the other 92 are the ones the house's own watchlist rule
+keeps off (exchanges, and wrapped, staked or bridged products identified
+through their parent protocol, such as WBTC, Binance staked ETH and USDT0 —
+the snapshot does not carry the parent record, so this board does not
+second-guess the list). Below the floor, 210 record no token; 58 carry a
+product category (Bridge, Canonical Bridge, Liquid Staking, Liquid
+Restaking, Restaked BTC, CEX), 9 carry a version marker in the name (a later
+deployment of a protocol, not a first launch), and 5 more are wrapped or
+staking products by name, leaving the 138. So 178 is the honest maximum
+under the house's own rankability logic; the kit starter's 200 rows reach
+their number by ranking those product classes as if they were launches that
+have not happened. The dashboard states this accounting on the page, counted
+by the model (`poolAccounting` in `lib/model.ts`), so the numbers printed
+are the numbers the board was built by.
 Live-token
 protocols are never ranked; the dashboard shows the largest of them apart,
 with the market's own values, as the peer set the model prices from.
 
 Each row carries a six-step farm plan generated from the protocol's own
-record — its category picks the core action, its first chain the network and
-gas budget, its TVL the position size, its age the holding window — and
-every step states what it costs and how long it takes.
+record — its category picks the core action and the weekly repeat, its
+first chain the wallet kind, network and gas budget, its TVL the position
+size (and is quoted back in dollars), its seven-day change the pacing step
+(surge, outflow and flat readings each get their own instruction), its
+listing date and age the holding window, and its watchlist standing is
+stated where it changes the advice — and every step states what it costs
+and how long it takes. Across the board's 1,068 steps, 84% are unique
+texts; two protocols share a step only where their records genuinely agree.
 
 ## The dashboard
 
@@ -69,8 +87,10 @@ every step states what it costs and how long it takes.
 (search, category, chain, watchlist-only), a detail view per protocol with
 the model breakdown and farm plan, and the live-token comparison strip.
 Views deep-link by hash (`#detail=<slug>`, `#watch=1`, `#cat=Lending`), which
-is how the three screenshots under `screenshots/` were taken: the board, a
-detail view, and a filtered watchlist view.
+is how the three screenshots under `screenshots/` were taken: the board, the
+top-ranked protocol's detail view with its full farm plan, and the watchlist
+filtered and sorted by 7-day change. A "How this board is built" section on
+the page states the pool accounting above, in the model's own numbers.
 
 ## Files
 
