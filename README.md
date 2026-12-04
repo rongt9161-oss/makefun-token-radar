@@ -77,8 +77,11 @@ size (and is quoted back in dollars), its seven-day change the pacing step
 (surge, outflow and flat readings each get their own instruction), its
 listing date and age the holding window, and its watchlist standing is
 stated where it changes the advice — and every step states what it costs
-and how long it takes. Across the board's 1,068 steps, 84% are unique
-texts; two protocols share a step only where their records genuinely agree.
+and how long it takes. The claim step quotes the record once more (TVL,
+age, chain) and writes the plan's own totals — the capital committed, the
+holding window, the weekly visits and gas it implies — into the farm log
+it asks the reader to keep. Across the board's 1,068 steps, every step is
+a unique text: no two protocols share a step.
 
 ## The dashboard
 

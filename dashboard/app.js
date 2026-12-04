@@ -29,9 +29,13 @@ function esc(s) {
   });
 }
 
-// Header: the snapshot's own counts and the model, stated on the page.
+// Header: the snapshot's own counts and the model, stated on the page. The
+// covered count is counted from the rows themselves, not restated from the
+// watchlist size, so the number on the page is the number on the board.
+var covered = 0;
+rows.forEach(function (r) { if (r.on_watchlist) covered++; });
 el('stats').innerHTML =
-  stat(D.board_size, 'board rows') + stat(D.watchlist_size + '/' + D.watchlist_size, 'watchlist covered') +
+  stat(D.board_size, 'board rows') + stat(covered + '/' + D.watchlist_size, 'watchlist covered') +
   stat(D.early_size, 'early finds') + stat(rows.length ? money(rows[0].implied_value_usd) : '—', 'top implied value');
 function stat(v, label) { return '<div class="stat"><b>' + v + '</b><span>' + label + '</span></div>'; }
 
@@ -99,7 +103,7 @@ function render() {
   var list = currentList();
   var top = rows.length ? rows[0].implied_value_usd : 1;
   el('count').textContent = list.length + ' of ' + rows.length + ' protocols';
-  el('rows').innerHTML = list.map(function (r) {
+  var bodyHtml = list.map(function (r) {
     var share = Math.max(1, Math.round((r.implied_value_usd / top) * 100));
     return '<tr data-slug="' + esc(r.slug) + '"' + (selected === r.slug ? ' class="sel"' : '') + '>' +
       '<td class="num rank">' + r.rank + '</td>' +
@@ -113,6 +117,10 @@ function render() {
       '<td class="num value">' + money(r.implied_value_usd) + '</td>' +
       '<td><div class="bar"><i style="width:' + share + '%"></i></div></td></tr>';
   }).join('');
+  if (bodyHtml === '') {
+    bodyHtml = '<tr><td colspan="9" class="empty">No protocols match these filters. Clear the search, or widen the category and chain.</td></tr>';
+  }
+  el('rows').innerHTML = bodyHtml;
   Array.prototype.forEach.call(el('rows').querySelectorAll('tr'), function (tr) {
     tr.addEventListener('click', function () { showDetail(tr.getAttribute('data-slug'), true); });
   });
@@ -130,6 +138,7 @@ function showDetail(slug, scroll) {
   var standing = catRows.length > 1 ? ' · #' + catPos + ' of ' + catRows.length + ' ' + r.category + ' rows on this board' : '';
   el('detail').hidden = false;
   el('detail').innerHTML =
+    '<button class="close" id="detail-close" type="button">Close ✕</button>' +
     '<h2>' + esc(r.name) + (r.on_watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '</h2>' +
     '<p class="sub">Rank #' + r.rank + ' of ' + rows.length + ' · ' + esc(r.category || 'uncategorised') + ' · ' +
     esc(r.chains.join(', ') || 'chain not reported') + ' · records no token in the snapshot' +
@@ -147,6 +156,11 @@ function showDetail(slug, scroll) {
     '<h3>How to farm it</h3><ol class="steps">' +
     r.farm_steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
     '</ol>';
+  el('detail-close').addEventListener('click', function () {
+    el('detail').hidden = true;
+    selected = null;
+    render();
+  });
   render();
   if (scroll) el('detail').scrollIntoView({ block: 'start' });
 }

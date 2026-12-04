@@ -418,7 +418,10 @@ export function boardIssue(board: BoardRow[], snapshot: Snapshot): string | null
 // picks the wallet kind, the network and the gas budget, its TVL picks the
 // position size and is quoted back in dollars, its seven-day change picks
 // the pacing step, its listing date picks the holding window, and its
-// watchlist standing is stated where it changes the advice. Every step
+// watchlist standing is stated where it changes the advice. The claim step
+// quotes the record once more — TVL, age and chain — and writes the plan's
+// own totals (the capital committed, the holding window, the weekly visits
+// and gas it implies) into the farm log it asks the reader to keep. Every step
 // states what it costs and how long it takes, and quotes at least one of
 // the protocol's own figures, so two protocols share a step only where
 // their records genuinely agree.
@@ -509,6 +512,7 @@ function repeatFor(p: SnapshotProtocol): string {
   if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) return `borrow a small amount against the supplied collateral in ${n} and repay it the same day, so the borrow side of the ledger keeps moving`;
   if (c.includes('dex') || c.includes('swap')) return `make one small swap through ${n}'s busiest pool and add a thin slice of liquidity beside the main position`;
   if (c.includes('perpetual') || c.includes('derivative') || c.includes('options')) return `open one small hedged trade on ${n} and close it before the weekend, keeping margin above the starting deposit`;
+  if (c.includes('cedefi')) return `check the yield ${n} reports on its vault and restake the week's interest into the same vault, so the balance compounds on the record`;
   if (c.includes('yield') || c.includes('farm')) return `harvest whatever rewards ${n} has accrued and restake them into the same vault from the same wallet`;
   if (c.includes('bridge')) return `bridge a small amount through ${n} in the other direction and use it in one app on the far side`;
   if (c.includes('staking') || c.includes('restak')) return `claim the staking rewards ${n} shows and restake them, so the receipt balance grows on the record`;
@@ -555,6 +559,10 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, onWatchlist: 
   const capital = capitalFor(p.tvl_usd);
   const hold = holdDaysFor(age);
   const tvl = usd(p.tvl_usd);
+  const visits = Math.max(1, Math.round(hold / 7));
+  const claimStanding = age === null || p.listed_at === null
+    ? `${p.name} holds ${tvl} of TVL on ${chain}, with no listing date and no token in the snapshot, so a claim will be counted from early-wallet snapshots`
+    : `${p.name} holds ${tvl} of TVL on ${chain} and has run ${age} days, no token recorded, so a claim will be counted from early-wallet snapshots`;
   const multi = p.chains.length > 2
     ? ` It also runs on ${p.chains[1]} and ${p.chains[2]}, and activity on any of its ${p.chains.length} chains counts from the same wallet.`
     : p.chains.length === 2
@@ -613,8 +621,13 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, onWatchlist: 
       `${hold} days`,
     ),
     step(
-      `Follow ${claimSurface(p)} for a points or token announcement, and claim only through links the protocol itself publishes — a claim that asks for a fee or a seed phrase is a scam. ${pick(p.slug, ['Keep a farm log of the wallet address, every date, amount and transaction hash, so the position can be repeated next season or unwound the day a token is announced.', 'Write down the wallet address, dates, amounts and transaction hashes as you go, so the farm can be repeated next season or unwound the day a token is announced.'])}`,
-      'nothing to check; nothing to log but the log itself',
+      `Follow ${claimSurface(p)} for ${p.name}'s points or token announcement. ${claimStanding}. Claim only through links it publishes; a claim page asking for a fee or a seed phrase is a scam. ${pick(p.slug, [
+        `Keep a farm log — wallet address, dates, amounts, hashes — so by the end of the ${hold}-day window it shows about ${visits} weekly visits, ready to repeat or unwind.`,
+        `Write down the wallet address, dates, amounts and hashes as you go — the log proves the $${capital} position was held across the ${hold}-day window if a snapshot is disputed.`,
+        `Log every visit with its date and hash; a full log turns the season's $${gas * 12} of ${chain} gas into proof the wallet was active all window, not just on claim day.`,
+        `Keep the farm log beside the paper seed phrase — address, dates, amounts, hashes — enough to repeat next season or unwind within a day of the announcement.`,
+      ])}`,
+      'nothing yet',
       '5 minutes a week',
     ),
   ];

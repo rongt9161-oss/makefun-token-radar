@@ -56,8 +56,14 @@ table.board { width: 100%; border-collapse: collapse; }
 .value { color: var(--accent); font-weight: 700; }
 .bar { height: 8px; background: var(--panel2); border-radius: 4px; min-width: 90px; }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, #2ea043, var(--accent)); border-radius: 4px; }
-.detail { background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 20px 22px; margin: 22px 0; }
-.detail h2 { margin: 0 0 2px; font-size: 24px; }
+.detail { background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 20px 22px; margin: 22px 0; position: relative; }
+.detail .close {
+  position: absolute; top: 14px; right: 16px; background: var(--bg); color: var(--dim);
+  border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font-size: 13px; cursor: pointer;
+}
+.detail .close:hover { color: var(--ink); border-color: var(--accent); }
+.detail h2 { margin: 0 0 2px; font-size: 24px; padding-right: 96px; }
+.board td.empty { color: var(--faint); text-align: center; padding: 22px 8px; cursor: default; }
 .detail .sub { color: var(--dim); margin: 0 0 14px; }
 .factors { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 .factor { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; min-width: 128px; }
